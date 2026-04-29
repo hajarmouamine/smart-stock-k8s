@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-commande
+  namespace: smartstock
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-commande
+  template:
+    metadata:
+      labels:
+        app: ms-commande
+    spec:
+      containers:
+        - name: ms-commande
+          image: HARBOR_IP/smartstock/ms-commande:1.0
+          env:
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: EUREKA_URL
+            - name: SPRING_CLOUD_CONFIG_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: CONFIG_SERVER_URL
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/commande_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: mysql-root-password
+            - name: SPRING_RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: RABBITMQ_HOST
+          ports:
+            - containerPort: 8085
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-commande
+  namespace: smartstock
+spec:
+  selector:
+    app: ms-commande
+  ports:
+    - port: 8085
+      targetPort: 8085
+  type: ClusterIP

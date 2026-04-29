@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mysql
+  namespace: smartstock
+spec:
+  podSelector:
+    matchLabels:
+      app: mysql
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ms-auth
+        - podSelector:
+            matchLabels:
+              app: ms-produit
+        - podSelector:
+            matchLabels:
+              app: ms-stock
+        - podSelector:
+            matchLabels:
+              app: ms-commande
+        - podSelector:
+            matchLabels:
+              app: ms-fournisseur
+        - podSelector:
+            matchLabels:
+              app: ms-notif
+      ports:
+        - protocol: TCP
+          port: 3306

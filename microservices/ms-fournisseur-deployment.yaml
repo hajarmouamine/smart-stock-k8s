@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-fournisseur
+  namespace: smartstock
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-fournisseur
+  template:
+    metadata:
+      labels:
+        app: ms-fournisseur
+    spec:
+      containers:
+        - name: ms-fournisseur
+          image: HARBOR_IP/smartstock/ms-fournisseur:1.0
+          env:
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: EUREKA_URL
+            - name: SPRING_CLOUD_CONFIG_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: CONFIG_SERVER_URL
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/fournisseur_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: mysql-root-password
+          ports:
+            - containerPort: 8084
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-fournisseur
+  namespace: smartstock
+spec:
+  selector:
+    app: ms-fournisseur
+  ports:
+    - port: 8084
+      targetPort: 8084
+  type: ClusterIP
